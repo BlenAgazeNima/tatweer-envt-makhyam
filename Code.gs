@@ -1,6 +1,6 @@
 const TABS={Trips:['id','code','name','location','date','closed'],Members:['trip','token','name','access','memberId'],Inventory:['trip','id','name','type','owner','planned','packed','recovered','used'],Cleanup:['trip','id','task','owner','done'],Reports:['trip','id','location','description','date']};
 function setup(){if(PropertiesService.getScriptProperties().getProperty("DB"))return;const ss=SpreadsheetApp.getActiveSpreadsheet();if(!ss)throw Error('Run setup from a spreadsheet-bound script');PropertiesService.getScriptProperties().setProperty('DB',ss.getId());Object.keys(TABS).forEach(n=>{let s=ss.getSheetByName(n);if(!s){s=ss.insertSheet(n);s.appendRow(TABS[n]);s.setFrozenRows(1);}});}
-function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('Makhyam | مخيم').addMetaTag('viewport','width=device-width, initial-scale=1');}
+function doGet(){return HtmlService.createHtmlOutputFromFile('Index').setTitle('Makhyam').addMetaTag('viewport','width=device-width, initial-scale=1');}
 function sheet_(n){return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('DB')).getSheetByName(n);}
 function rows_(n){return sheet_(n).getDataRange().getValues().slice(1).map((r,i)=>Object.assign({_row:i+2},Object.fromEntries(TABS[n].map((k,j)=>[k,r[j] instanceof Date?r[j].toISOString():r[j]]))));}
 function id_(){return Utilities.getUuid();} function str_(v,max=150){let s=String(v||'').trim();if(!s||s.length>max)throw Error('Invalid text');return s;} function cell_(v){return typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v;}

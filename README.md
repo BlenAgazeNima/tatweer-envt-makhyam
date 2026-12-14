@@ -1,4 +1,4 @@
-# Makhyam | مخيم
+# Makhyam
 
 ## Camp together
 Create a Trip, then share the invitation code privately. Friends choose Join a Trip and enter their name and the code for immediate access. Each new or regenerated code has six characters. Existing long codes remain valid. Organizers can change a code to invalidate previously shared invitations. Existing pending requests need to rejoin with a valid code.
@@ -20,4 +20,4 @@ Both UAE photographs are embedded and credited on screen under the Unsplash Lice
 Liwa sunset by Sajimon Sahadevan https://unsplash.com/photos/6GFv3q2VuaU
 Ras Al Khaimah campsite by sander traa https://unsplash.com/photos/6xf2arcfmU4
 https://unsplash.com/license
-The trip cover is illustrative and stays the same for all destinations. Manrope is optional. The interface uses English with bilingual branding.
+The trip cover is illustrative and stays the same for all destinations. Manrope is optional. The interface uses English.
