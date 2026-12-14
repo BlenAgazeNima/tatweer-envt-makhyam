@@ -198,6 +198,13 @@ main h2[tabindex="-1"]:focus{outline:none}
 .hero:after{background:linear-gradient(#10251f 36%,#10251fd4 43%,transparent 58%,transparent 73%,#0d251e 96%)}
 }
 @media(min-width:951px){.cover{padding-bottom:49px}}
+.return{text-decoration:underline;text-underline-offset:4px;font-size:13px}
+.count{margin-top:6px}
+.qty label{min-height:3em;color:var(--pine)}
+.qty{background:#f6f6ee;padding:10px;border-radius:15px}
+.count input{background:white}
+@media(max-width:420px){.qty{padding:5px}.qty label{font-size:13px}.qty .count{grid-template-columns:32px 1fr 32px}.qty input{font-size:14px}}
+@media(max-width:680px){.pitch{padding-top:24px}.return{background:#10251fbd;padding:6px 14px;margin-top:6px}}
 </style></head>
 <body><div id="root"></div><dialog id="modal" aria-labelledby="title"></dialog><div role="status" id="toast"></div>
 <script>
@@ -213,20 +220,33 @@ note:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',chart:'M4 20V10M12 20V3M20 20V7',
 refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',leave:'M10 3H4v18h6M9 12h13l-5-5m5 5-5 5',
 copy:'M9 9h12v12H9zM5 15H3V3h12v2',date:'M3 5h18v16H3ZM3 10h18M8 3v4m8-4v4',
 close:'M6 6l12 12M6 18 18 6',check:'M4 12l5 5L20 6'}
-const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`
-const brand='<div class="brand"><svg aria-hidden="true" viewBox="0 0 48 40" fill="currentColor"><circle cx="38" cy="8" r="5"/><path d="M0 36 16 7l6 11 5-10 17 28H25l-4-7h11l-5-9-9 16h-8l8-12-2-4-9 16Z"/></svg>Makhyam <em lang="ar" dir="rtl">مخيم</em></div>'
+const icon=k=>("\x3csvg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\x3cpath d=\""+(paths[k])+"\"/>\x3c/svg>")
+const brand="\x3cdiv class=\"brand\">\x3csvg aria-hidden=\"true\" viewBox=\"0 0 48 40\" fill=\"currentColor\">\x3ccircle cx=\"38\" cy=\"8\" r=\"5\"/>\x3cpath d=\"M0 36 16 7l6 11 5-10 17 28H25l-4-7h11l-5-9-9 16h-8l8-12-2-4-9 16Z\"/>\x3c/svg>Makhyam \x3cem lang=\"ar\" dir=\"rtl\">مخيم\x3c/em>\x3c/div>"
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const btn=(a,l,c='',attr='')=>`<button type="button" data-a="${a}" class="${c}" ${attr}>${l}</button>`
-const tool=(a,k,label)=>btn(a,icon(k),'clear',`title="${label}" aria-label="${label}"`)
+const btn=(a,l,c='',attr='')=>("\x3cbutton type=\"button\" data-a=\""+(a)+"\" class=\""+(c)+"\" "+(attr)+">"+(l)+"\x3c/button>")
+const tool=(a,k,label)=>btn(a,icon(k),'clear',("title=\""+(label)+"\" aria-label=\""+(label)+"\""))
 const tabs=['Overview','Packing','Exit check','Cleanup','Reports','Summary']
 const steps=[['members','Plan together','Invite friends with a private code.'],['bag','Pack smart','Assign gear and track quantities.'],['exit','Desert Exit Check','Recover gear and clear the site.']]
+function resetSession(){
+ modal.close();token=person='';s=null
+ try{localStorage.removeItem('makhyamToken');localStorage.removeItem('makhyamPerson')}catch{}
+ landing();window.scrollTo(0,0)
+}
+function returnKey(){
+ show('Your private return key',"\x3cp>Save this somewhere private before leaving. Anyone with this key can return as you. Never use it to invite others.\x3c/p>\x3cinput aria-label=\"Private return key\" readonly value=\""+esc(token)+'">'+btn('copyKey','Copy my key','soft')+btn('logout','Leave this device','clear'))
+}
+function accessPanel(){
+ const host=s.access==='organizer',editable=host&&!s.trip.closed
+ const list=s.members.map((m,j)=>("\x3cdiv class=\"line between\">\x3cdiv>\x3cb>"+(esc(m.name))+"\x3c/b>\x3cdiv class=\"note\">"+(m.role==='organizer'?'Organizer':'Member')+"\x3c/div>\x3c/div>"+(editable&&m.role==='member'?btn('kick'+j,'Remove','soft'):'')+"\x3c/div>")).join('')
+ show('Members',("\x3cp class=\"note\">Only the organizer can approve new members, change the invitation code, remove members or complete and reopen the trip.\x3c/p>\n "+(host?("\x3ch3>Join requests · "+(s.requests.length)+"\x3c/h3>"+(s.requests.map((m,j)=>("\x3cdiv class=\"line stack\">\x3cb>"+(esc(m.name))+"\x3c/b>"+(editable?("\x3cdiv class=\"row\">"+(btn('approve'+j,'Approve'))+""+(btn('decline'+j,'Decline','soft'))+"\x3c/div>"):'Reopen to review this request.')+"\x3c/div>")).join('')||empty('No requests waiting. Refresh to check again.'))+""+(btn('refreshAccess','Refresh requests','soft'))+""):'')+"\n "+(list)+""+(btn('key','My private return key','soft'))+""))
+}
+function waiting(){
+ const pending=s.access==='pending'
+ root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3c/header>\x3carticle class=\"stack\" style=\"max-width:560px;margin:8vh auto\">\x3ch2>"+(pending?'Waiting for approval':s.access==='declined'?'Request declined':'Access removed')+"\x3c/h2>\n \x3cp>"+(pending?'The organizer needs to approve your request. Check again after they accept.':'Contact the organizer if you need access.')+"\x3c/p>\n "+(pending?btn('read','Check approval')+btn('key','My private return key','soft'):'')+""+(btn('logout','Back to home','clear'))+"\x3c/article>\x3c/div>")
+}
+
 function landing(){
-root.innerHTML=`<div class="hero"><div class="wrap"><header>${brand}<div class="row">${btn('how','How it works','clear')}${btn('join','Join a Trip '+icon('arrow'),'light desktop')}</div></header>
-<div class="pitch"><div class="eyebrow accent">${icon('pin')} Al Dhafra · Abu Dhabi · UAE</div>
-<h1>Camp together.<br><span class="accent">Leave no trace.</span></h1>
-<p>Share the packing list, split the cleanup and check your gear before leaving the dunes.</p>
-<div class="row actions">${btn('create',icon('plus')+' Create a Trip','lime')}${btn('join',icon('members')+' Join a Trip','light')}</div></div>
-<a class="credit" target="_blank" rel="noopener" href="https://unsplash.com/photos/6GFv3q2VuaU">Liwa · Photo by Sajimon Sahadevan on Unsplash ↗</a></div><svg class="dunes" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path fill="#d2fb65" d="M0 50 Q210 5 510 47 T1030 37 Q1220 0 1440 49V80H0Z"/><path fill="#faf6ea" d="M0 52 Q235 10 510 50 T1030 42 Q1220 12 1440 50V80H0Z"/></svg></div><div class="wrap"><div class="route">${steps.map(([k,h,p])=>`<div class="step">${icon(k)}<div><b>${h}</b><p>${p}</p></div></div>`).join('')}</div></div>`
+root.innerHTML=("\x3cdiv class=\"hero\">\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(btn('how','How it works','clear'))+""+(btn('join','Join a Trip '+icon('arrow'),'light desktop'))+"\x3c/div>\x3c/header>\n\x3cdiv class=\"pitch\">\x3cdiv class=\"eyebrow accent\">"+(icon('pin'))+" Al Dhafra · Abu Dhabi · UAE\x3c/div>\n\x3ch1>Camp together.\x3cbr>\x3cspan class=\"accent\">Leave no trace.\x3c/span>\x3c/h1>\n\x3cp>Share the packing list, split the cleanup and check your gear before leaving the dunes.\x3c/p>\n\x3cdiv class=\"row actions\">"+(btn('create',icon('plus')+' Create a Trip','lime'))+""+(btn('join',icon('members')+' Join a Trip','light'))+"\x3c/div>\n"+(btn('resume','Return with my private key','clear return'))+"\x3c/div>\n\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6GFv3q2VuaU\">Liwa · Photo by Sajimon Sahadevan on Unsplash ↗\x3c/a>\x3c/div>\x3csvg class=\"dunes\" viewBox=\"0 0 1440 80\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\x3cpath fill=\"#d2fb65\" d=\"M0 50 Q210 5 510 47 T1030 37 Q1220 0 1440 49V80H0Z\"/>\x3cpath fill=\"#faf6ea\" d=\"M0 52 Q235 10 510 50 T1030 42 Q1220 12 1440 50V80H0Z\"/>\x3c/svg>\x3c/div>\x3cdiv class=\"wrap\">\x3cdiv class=\"route\">"+(steps.map(([k,h,p])=>("\x3cdiv class=\"step\">"+(icon(k))+"\x3cdiv>\x3cb>"+(h)+"\x3c/b>\x3cp>"+(p)+"\x3c/p>\x3c/div>\x3c/div>")).join(''))+"\x3c/div>\x3c/div>")
 }
 let token='',person='',s,tab=0,busy=false,filter=false,timer
 try{token=localStorage.makhyamToken||'';person=localStorage.makhyamPerson||''}catch{}
@@ -249,74 +269,64 @@ function call(a,p={}){
  try{
  google.script.run.withFailureHandler(fail).withSuccessHandler(r=>{
  status(false);modal.close()
- if(r.token){
- token=r.token;person=p.person.trim()
+ if(r.token||a==='resume'){
+ token=r.token||p.token;person=(r.state||r).person||''
  try{localStorage.makhyamToken=token;localStorage.makhyamPerson=person}catch{}
  }
- const initial=!s; s=r.state||r
+ const initial=!s||!s.trip; s=r.state||r; person=s.person||person
+ if(!s.trip){waiting();return}
  if(initial||r.token||a==='close'||a==='reopen')go(s.trip.closed?5:0)
  else render()
- toast(({close:'Trip completed together',reopen:'Trip reopened',read:'Trip refreshed',join:'Welcome to camp',create:'Trip created',report:'Saved to the private trip log'})[a]||'Changes saved')
- }).action(a,{...p,token})
+ if(['refreshAccess','approve','decline','removeMember'].includes(a)){accessPanel();return}
+ toast(({close:'Trip completed together',reopen:'Trip reopened',read:'Trip refreshed',join:'Welcome to camp',resume:'Welcome back',rotate:'New invitation code created',create:'Trip created',report:'Saved to the private trip log'})[a]||'Changes saved')
+ }).action(['resume','refreshAccess'].includes(a)?'read':a,{...p,token:a==='resume'?p.token:token})
  }catch(e){fail(e)}
 }
 function go(n){tab=n;filter=false;render();window.scrollTo(0,0);const heading=document.querySelector('main h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
 const sum=(list,k)=>list.reduce((v,i)=>v+Number(i[k]),0)
 const missing=i=>i.packed-i.recovered-i.used
 const pct=(a,b)=>b?Math.min(100,Math.floor(100*a/b)):0
-const bar=(a,b)=>`<div class="track" aria-hidden="true"><i style="width:${pct(a,b)}%"></i></div>`
+const bar=(a,b)=>("\x3cdiv class=\"track\" aria-hidden=\"true\">\x3ci style=\"width:"+(pct(a,b))+"%\">\x3c/i>\x3c/div>")
 const date=v=>!v||isNaN(Date.parse(v))?'Date unavailable':new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T12:00:00Z':v).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Dubai'})
-const empty=t=>`<p class="muted">${t}</p>`
+const empty=t=>("\x3cp class=\"muted\">"+(t)+"\x3c/p>")
 const link=(n,l,c='soft')=>btn('go'+n,l+' '+icon('arrow'),c)
 const owner=i=>esc(i.owner||'Unassigned')
 function render(){
- const {trip:t,members,items,tasks,reports}=s, closed=t.closed===true
+ const {trip:t,members,items,tasks,reports}=s, closed=t.closed===true, host=s.access==="organizer"
  const gear=items.filter(i=>i.type==='equipment'),food=items.filter(i=>i.type==='consumable')
  const total=sum(items,'packed'),back=sum(items,'recovered'),used=sum(items,'used'),lost=total-back-used
  const planned=sum(items,'planned'),packed=items.reduce((v,i)=>v+Math.min(i.packed,i.planned),0)
  const ep=sum(gear,'packed'),er=sum(gear,'recovered'),pending=tasks.filter(i=>!i.done),done=tasks.length-pending.length
  const ready=total>0&&!lost&&!pending.length
- const people=`<div class="row">${members.map(m=>`<span class="member">${esc(m.name)}</span>`).join('')}</div>`
- const cleanup=`<div class="between"><h3>Cleanup</h3><b>${done} / ${tasks.length} done</b></div>${bar(done,tasks.length)}`
- const pack=`<div class="between"><h3>Packing</h3>${icon('bag')}</div><strong>${planned?pct(packed,planned)+'%':'—'}</strong>${bar(packed,planned)}<p>${packed} of ${planned} planned units packed${total>packed?' · '+(total-packed)+' extra':''}</p>`
- const outstanding=pending.map(i=>`<div class="between line"><b>${esc(i.task)}</b><span class="muted">${owner(i)}</span></div>`).join('')
- const invite=`<article class="sand stack"><h3>Private invitation</h3><div class="row"><code>${esc(t.code)}</code>${btn('copy',icon('copy')+' Copy code')}</div><p>Anyone with the code can join and ${closed?'reopen this trip':'edit this trip'}. Share it privately.</p></article>`
- const overview=`<h2>${person?'Welcome, '+esc(person):'Trip overview'}</h2><div class="grid overview">
- <article class="dark stack">${pack}${link(1,'Packing list','lime')}</article>
- <article class="stack wide"><h3>Members · ${members.length}</h3>${people}<p>${closed?'Packing record':'Next up'}</p>${items.filter(i=>i.packed<i.planned).sort((a,b)=>Number(b.owner===person)-Number(a.owner===person)).slice(0,3).map(i=>`<div class="between line"><b>${closed?'Unpacked':'Pack'} ${i.planned-i.packed} × ${esc(i.name)}</b>${owner(i)}</div>`).join('')||empty(items.length?'All planned quantities packed.':'Add your first item in Packing.')}</article>
- <article class="stack wide">${cleanup}${outstanding||'All cleanup tasks checked.'}${link(3,'Manage cleanup')}</article>${invite}</div>`
+ const people=("\x3cdiv class=\"row\">"+(members.map(m=>("\x3cspan class=\"member\">"+(esc(m.name))+""+(m.role==='organizer'?' · Organizer':'')+"\x3c/span>")).join(''))+"\x3c/div>")
+ const cleanup=("\x3cdiv class=\"between\">\x3ch3>Cleanup\x3c/h3>\x3cb>"+(done)+" of "+(tasks.length)+" tasks done\x3c/b>\x3c/div>"+(bar(done,tasks.length))+"")
+ const pack=("\x3cdiv class=\"between\">\x3ch3>Packing\x3c/h3>"+(icon('bag'))+"\x3c/div>\x3cstrong>"+(planned?pct(packed,planned)+'%':'—')+"\x3c/strong>"+(bar(packed,planned))+"\x3cp>"+(packed)+" of "+(planned)+" needed items packed"+(total>packed?' · '+(total-packed)+' extra':'')+"\x3c/p>")
+ const outstanding=pending.map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(esc(i.task))+"\x3c/b>\x3cspan class=\"muted\">"+(owner(i))+"\x3c/span>\x3c/div>")).join('')
+ const invite=host&&!closed?("\x3carticle class=\"sand stack\">\x3ch3>Invite campers\x3c/h3>\x3ccode>"+(esc(t.code))+"\x3c/code>\x3cp>Share this code privately. Refresh requests in Members & access to approve each camper.\x3c/p>\x3cdiv class=\"row\">"+(btn('copy',icon('copy')+' Copy code'))+""+(btn('rotate','Change code','clear'))+"\x3c/div>\x3c/article>"):("\x3carticle class=\"sand stack\">\x3ch3>"+(closed?'Trip completed':'Your access')+"\x3c/h3>\x3cp>"+(closed?'Only the organizer can reopen the trip.':'You can edit packing, cleanup and observations. The organizer manages invitations and trip completion.')+"\x3c/p>"+(btn('key','My private return key'))+"\x3c/article>")
+ const overview=("\x3cdiv class=\"between\">\x3ch2>"+(person?'Welcome, '+esc(person):'Trip overview')+"\x3c/h2>"+(btn('access',icon('members')+(host&&s.requests.length?' Review requests ('+s.requests.length+')':' Members & access')))+"\x3c/div>\x3cdiv class=\"grid overview\">\n \x3carticle class=\"dark stack\">"+(pack)+""+(link(1,'Packing list','lime'))+"\x3c/article>\n \x3carticle class=\"stack wide\">\x3ch3>Members · "+(members.length)+"\x3c/h3>"+(people)+"\x3cp>"+(closed?'Packing record':'Next up')+"\x3c/p>"+(items.filter(i=>i.packed<i.planned).sort((a,b)=>Number(b.owner===person)-Number(a.owner===person)).slice(0,3).map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(closed?'Unpacked':'Pack')+" "+(i.planned-i.packed)+" × "+(esc(i.name))+"\x3c/b>"+(owner(i))+"\x3c/div>")).join('')||empty(items.length?'All planned quantities packed.':'Add your first item in Packing.'))+"\x3c/article>\n \x3carticle class=\"stack wide\">"+(cleanup)+""+(outstanding||'All cleanup tasks checked.')+""+(link(3,'Manage cleanup'))+"\x3c/article>"+(invite)+"\x3c/div>")
  function inventory(exit){
- if(!items.length)return '<article class="stack">Your list is empty.'+(exit?link(1,'Open packing'):'Add an item or start with camping essentials.')+'</article>'
+ if(!items.length)return "\x3carticle class=\"stack\">Your list is empty."+(exit?link(1,'Open packing'):'Add an item or start with camping essentials.')+"\x3c/article>"
  return [gear,food].map((list,n)=>{
  const rows=list.filter(i=>!exit||!filter||missing(i)>0)
  if(!rows.length)return ''
- return `<div class="row">${icon(n?'leaf':'bag')}<h3>${n?'Consumables':'Equipment & packaging'} · ${rows.length}</h3></div><div class="grid">${rows.map(i=>{
+ return ("\x3cdiv class=\"row\">"+(icon(n?'leaf':'bag'))+"\x3ch3>"+(n?'Consumables':'Equipment & packaging')+" · "+(rows.length)+"\x3c/h3>\x3c/div>\x3cdiv class=\"grid\">"+(rows.map(i=>{
  const left=missing(i)
- return `<article class="stack"><div class="between"><h3>${esc(i.name)}</h3><span class="tag ${n?'sand':'soft'}">${owner(i)}</span></div>
- ${exit&&left?`<div class="warn">${left} ${n?'unaccounted':'missing'}</div>`:''}
- <p>${i.packed} packed · ${i.planned} planned</p>${bar(exit?i.recovered+i.used:i.packed,exit?i.packed:i.planned)}
- ${exit?`<p>${i.recovered} recovered${n?' · '+i.used+' consumed':''}</p>`:''}
- ${closed?'':btn('edit'+items.indexOf(i),exit?'Update quantities':'Edit packing','soft')}</article>`
- }).join('')}</div>`
- }).join('')||'<article>No outstanding packed units.</article>'
+ return ("\x3carticle class=\"stack\">\x3cdiv class=\"between\">\x3ch3>"+(esc(i.name))+"\x3c/h3>\x3cspan class=\"tag "+(n?'sand':'soft')+"\">"+(owner(i))+"\x3c/span>\x3c/div>\n "+(exit&&left?("\x3cdiv class=\"warn\">"+(esc(i.name))+" · "+(left)+" "+(n?'still unaccounted for':'still missing')+"\x3c/div>"):'')+"\n \x3cp>"+(i.packed)+" packed · "+(i.planned)+" needed"+(i.packed>i.planned?' · '+(i.packed-i.planned)+' extra':'')+"\x3c/p>"+(bar(exit?i.recovered+i.used:i.packed,exit?i.packed:i.planned))+"\n "+(exit?("\x3cp>"+(i.recovered)+" recovered"+(n?' · '+i.used+' consumed':'')+"\x3c/p>"):'')+"\n "+(closed?'':btn('edit'+items.indexOf(i),exit?'Update quantities':'Edit packing','soft'))+"\x3c/article>")
+ }).join(''))+"\x3c/div>")
+ }).join('')||"\x3carticle>No outstanding packed units.\x3c/article>"
  }
- const packing=`<div class="between"><h2>Plan & pack</h2>${closed?'':`<div class="row">${btn('template','Add camping essentials','soft')}${btn('item',icon('plus')+' Add item')}</div>`}</div><article class="stack">${pack}</article><p>List wrappers and containers under equipment. Only the contents can be marked consumed.</p>${inventory(false)}`
- const finish=closed?btn('reopen','Reopen trip'):ready?btn('close','Complete trip','lime'):!total?link(1,'Record packed items'):lost?(tab===2?btn('review','Review outstanding items','soft'):link(2,'Review outstanding items')):link(3,'Finish cleanup')
- const ring=`<article class="dark stack"><button class="ring" data-a="ring" aria-label="${tab===2?'Toggle outstanding items':'Open exit check'}"><svg viewBox="0 0 100 100" fill="none" stroke="#ffffff30" stroke-width="6"><circle cx="50" cy="50" r="45"/><circle cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="${pct(er,ep)} 100"/></svg><span><strong>${ep?pct(er,ep)+'%':'—'}</strong>Equipment<br>recovered</span></button><p style="text-align:center">${er} of ${ep} equipment units back</p></article>`
- const stats=`<div class="grid">${ring}<article class="wide stack"><div class="between"><h3>${total?back+used+' of '+total+' packed units accounted for':'No packed units recorded'}</h3>${lost?'<span class="warn">'+lost+' outstanding</span>':''}</div>${bar(back+used,total)}<p>${back} recovered · ${used} consumed</p>${cleanup}<div>${finish}</div></article></div>`
- const exit=`<h2>Desert Exit Check</h2>${stats}<div class="between"><h3>Inventory check</h3>${btn('ring',filter?'Show everything':'Outstanding only','soft',`aria-pressed="${filter}"`)}</div><p>Count what came back. Record consumed supplies separately and recover their packaging.</p>${inventory(true)}<article class="stack">${cleanup}${outstanding||'All tasks checked.'}${link(3,'View tasks')}</article>`
- const clean=`<div class="between"><h2>Campsite cleanup</h2>${closed?'':btn('task','+ Add task')}</div><article class="stack">${cleanup}</article><div class="grid">${tasks.map((i,j)=>`<article class="stack ${i.done?'soft':''}"><h3>${esc(i.task)}</h3><p>${owner(i)}</p>${closed?(i.done?'Completed':'Pending'):`<div class="row">${btn('toggle'+j,i.done?icon('check')+' Done · undo':'Mark done')}${btn('assign'+j,'Assign','clear')}</div>`}</article>`).join('')}</div>`
- const log=`<h2>Environmental observations</h2><article class="sand stack"><h3>Private trip log</h3><p>These notes are shared with trip members and stored in the trip spreadsheet. Makhyam does not submit reports to authorities. Leave out personal details and exact private locations.</p>${closed?'':'<div>'+btn('report','+ Record observation')+'</div>'}</article>${reports.slice().reverse().map(r=>`<article class="stack"><div class="between"><h3>${esc(r.location)}</h3>${date(r.date)}</div><p style="white-space:pre-wrap">${esc(r.description)}</p></article>`).join('')||empty('No observations recorded yet.')}`
- const summary=`<article class="stack ${closed?'complete':'sand'}"><h2>${closed?icon('exit')+' Trip complete':'Trip summary'}</h2>${people}<p>${closed?'Your team accounted for every recorded packed unit and checked off all cleanup tasks.':'Record at least one packed unit, account for every packed unit and check off all cleanup tasks.'}</p></article>${stats}
- <article class="stack"><h3>Recovery by item</h3>${items.map(i=>`<div class="between line"><b>${esc(i.name)} · ${owner(i)}</b><span>${i.recovered} of ${i.packed} recovered${i.used?' · '+i.used+' consumed':''}</span>${missing(i)?'<span class="warn">'+missing(i)+' outstanding</span>':''}</div>`).join('')||empty('No inventory recorded.')}</article>
- <article class="stack">${cleanup}${outstanding}${tasks.filter(i=>i.done).map(i=>`<div class="between line"><b>${icon('check')} ${esc(i.task)}</b>${owner(i)}</div>`).join('')}${link(4,reports.length+' private observations')}</article>`
- root.innerHTML=`<div class="wrap"><header>${brand}<div class="row">${tool('read','refresh','Refresh trip')}${tool('leave','leave','Leave session')}</div></header>
- <div class="cover"><div class="eyebrow accent">● ${closed?'Completed':'Active trip'}</div><h2>${esc(t.name)}</h2><div class="meta"><span>${icon("pin")}${esc(t.location)}</span><span>${icon("date")}${date(t.date)}</span><span>${icon("members")}${members.length} ${members.length===1?'Member':'Members'}</span></div><a class="credit" target="_blank" rel="noopener" href="https://unsplash.com/photos/6xf2arcfmU4">Photo by sander traa on Unsplash ↗</a></div>
- <nav aria-label="Trip">${tabs.map((l,j)=>btn('go'+j,icon(['home','bag','exit','leaf','note','chart'][j])+l,'',tab===j?'aria-current="page"':'')).join('')}</nav>
- <main class="stack">${[overview,packing,exit,clean,log,summary][tab]}</main></div>`
+ const packing=("\x3cdiv class=\"between\">\x3ch2>Plan & pack\x3c/h2>"+(closed?'':("\x3cdiv class=\"row\">"+(btn('template','Add camping essentials','soft'))+""+(btn('item',icon('plus')+' Add item'))+"\x3c/div>"))+"\x3c/div>\x3carticle class=\"stack\">"+(pack)+"\x3c/article>\x3cp>List wrappers and containers under equipment. Only the contents can be marked consumed.\x3c/p>"+(inventory(false))+"")
+ const finish=closed?(host?btn('reopen','Reopen trip'):'Only the organizer can reopen this trip.'):ready?(host?btn('close','Complete trip','lime'):'Ready for the organizer to complete the trip.'):!total?link(1,'Record packed items'):lost?(tab===2?btn('review','Review outstanding items','soft'):link(2,'Review outstanding items')):link(3,'Finish cleanup')
+ const ring=("\x3carticle class=\"dark stack\">\x3cbutton class=\"ring\" data-a=\"ring\" aria-label=\""+(tab===2?'Toggle outstanding items':'Open exit check')+"\">\x3csvg viewBox=\"0 0 100 100\" fill=\"none\" stroke=\"#ffffff30\" stroke-width=\"6\">\x3ccircle cx=\"50\" cy=\"50\" r=\"45\"/>\x3ccircle cx=\"50\" cy=\"50\" r=\"45\" pathLength=\"100\" stroke-dasharray=\""+(pct(er,ep))+" 100\"/>\x3c/svg>\x3cspan>\x3cstrong>"+(ep?pct(er,ep)+'%':'—')+"\x3c/strong>Equipment\x3cbr>recovered\x3c/span>\x3c/button>\x3cp style=\"text-align:center\">"+(ep?er+" of "+ep+" pieces of gear and packaging back":"No gear or packaging packed yet")+"\x3c/p>\x3c/article>")
+ const stats=("\x3cdiv class=\"grid\">"+(ring)+"\x3carticle class=\"wide stack\">\x3cdiv class=\"between\">\x3ch3>"+(total?back+used+' of '+total+' packed items accounted for':'No packed units recorded')+"\x3c/h3>"+(lost?"\x3cspan class=\"warn\">"+lost+" outstanding\x3c/span>":'')+"\x3c/div>"+(bar(back+used,total))+"\x3cp>"+(back)+" brought back · "+(used)+" consumed\x3c/p>"+(cleanup)+"\x3cdiv>"+(finish)+"\x3c/div>\x3c/article>\x3c/div>")
+ const exit=("\x3ch2>Desert Exit Check\x3c/h2>"+(stats)+"\x3cdiv class=\"between\">\x3ch3>Inventory check\x3c/h3>"+(btn('ring',filter?'Show everything':'Outstanding only','soft',("aria-pressed=\""+(filter)+"\"")))+"\x3c/div>\x3cp>Count what came back. Record consumed supplies separately and recover their packaging.\x3c/p>"+(inventory(true))+"\x3carticle class=\"stack\">"+(cleanup)+""+(outstanding||'All tasks checked.')+""+(link(3,'View tasks'))+"\x3c/article>")
+ const clean=("\x3cdiv class=\"between\">\x3ch2>Campsite cleanup\x3c/h2>"+(closed?'':btn('task','+ Add task'))+"\x3c/div>\x3carticle class=\"stack\">"+(cleanup)+"\x3c/article>\x3cdiv class=\"grid\">"+(tasks.map((i,j)=>("\x3carticle class=\"stack "+(i.done?'soft':'')+"\">\x3ch3>"+(esc(i.task))+"\x3c/h3>\x3cp>"+(owner(i))+"\x3c/p>"+(closed?(i.done?'Completed':'Pending'):("\x3cdiv class=\"row\">"+(btn('toggle'+j,i.done?icon('check')+' Done · undo':'Mark done'))+""+(btn('assign'+j,'Assign','clear'))+"\x3c/div>"))+"\x3c/article>")).join(''))+"\x3c/div>")
+ const log=("\x3ch2>Environmental observations\x3c/h2>\x3carticle class=\"sand stack\">\x3ch3>Private trip log\x3c/h3>\x3cp>These notes are shared with trip members and stored in the trip spreadsheet. Makhyam does not submit reports to authorities. Leave out personal details and exact private locations.\x3c/p>"+(closed?'':"\x3cdiv>"+btn('report','+ Record observation')+"\x3c/div>")+"\x3c/article>"+(reports.slice().reverse().map(r=>("\x3carticle class=\"stack\">\x3cdiv class=\"between\">\x3ch3>"+(esc(r.location))+"\x3c/h3>"+(date(r.date))+"\x3c/div>\x3cp style=\"white-space:pre-wrap\">"+(esc(r.description))+"\x3c/p>\x3c/article>")).join('')||empty('No observations recorded yet.'))+"")
+ const summary=("\x3carticle class=\"stack "+(closed?'complete':'sand')+"\">\x3ch2>"+(closed?icon('exit')+' Trip complete':'Trip summary')+"\x3c/h2>"+(people)+"\x3cp>"+(closed?'Your team accounted for every recorded packed unit and checked off all cleanup tasks.':'Record at least one packed unit, account for every packed unit and check off all cleanup tasks.')+"\x3c/p>\x3c/article>"+(stats)+"\n \x3carticle class=\"stack\">\x3ch3>Recovery by item\x3c/h3>"+(items.map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(esc(i.name))+" · "+(owner(i))+"\x3c/b>\x3cspan>"+(i.recovered)+" of "+(i.packed)+" recovered"+(i.used?' · '+i.used+' consumed':'')+"\x3c/span>"+(missing(i)?"\x3cspan class=\"warn\">"+missing(i)+" outstanding\x3c/span>":'')+"\x3c/div>")).join('')||empty('No inventory recorded.'))+"\x3c/article>\n \x3carticle class=\"stack\">"+(cleanup)+""+(outstanding)+""+(tasks.filter(i=>i.done).map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(icon('check'))+" "+(esc(i.task))+"\x3c/b>"+(owner(i))+"\x3c/div>")).join(''))+""+(link(4,reports.length+' private observations'))+"\x3c/article>")
+ root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(tool('read','refresh','Refresh trip'))+""+(tool('leave','leave','Leave session'))+"\x3c/div>\x3c/header>\n \x3cdiv class=\"cover\">\x3cdiv class=\"eyebrow accent\">● "+(closed?'Completed':'Active trip')+"\x3c/div>\x3ch2>"+(esc(t.name))+"\x3c/h2>\x3cdiv class=\"meta\">\x3cspan>"+(icon("pin"))+""+(esc(t.location))+"\x3c/span>\x3cspan>"+(icon("date"))+""+(date(t.date))+"\x3c/span>\x3cspan>"+(icon("members"))+""+(members.length)+" "+(members.length===1?'Member':'Members')+"\x3c/span>\x3c/div>\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6xf2arcfmU4\">Photo by sander traa on Unsplash ↗\x3c/a>\x3c/div>\n \x3cnav aria-label=\"Trip\">"+(tabs.map((l,j)=>btn('go'+j,icon(['home','bag','exit','leaf','note','chart'][j])+l,'',tab===j?'aria-current="page"':'')).join(''))+"\x3c/nav>\n \x3cmain class=\"stack\">"+([overview,packing,exit,clean,log,summary][tab])+"\x3c/main>\x3c/div>")
 }
 function show(title,body,label,submit){
- modal.innerHTML=`<form><div class="between"><h3 id="title">${esc(title)}</h3>${tool('cancel','close','Cancel')}</div>${body}<p role="alert" id="error" class="warn"></p>${label?'<button>'+label+'</button>':''}</form>`
+ modal.innerHTML=("\x3cform>\x3cdiv class=\"between\">\x3ch3 id=\"title\">"+(esc(title))+"\x3c/h3>"+(tool('cancel','close','Cancel'))+"\x3c/div>"+(body)+"\x3cp role=\"alert\" id=\"error\" class=\"warn\">\x3c/p>"+(label?"\x3cbutton>"+label+"\x3c/button>":'')+"\x3c/form>")
  modal.querySelector('form').onsubmit=e=>{
  e.preventDefault()
  if(busy)return
@@ -329,37 +339,43 @@ function show(title,body,label,submit){
  }
  if(!modal.open)modal.showModal()
 }
-const input=(k,l,type='text',max=150)=>`<label>${l}<input name="${k}" type="${type}" maxlength="${max}" required></label>`
+const input=(k,l,type='text',max=150)=>("\x3clabel>"+(l)+"\x3cinput name=\""+(k)+"\" type=\""+(type)+"\" maxlength=\""+(max)+"\" required>\x3c/label>")
 const who=()=>input('person','Your name','text',60)
-const assign=v=>`<label>Assigned member<select name="owner"><option value="">Unassigned</option>${s.members.map(m=>`<option value="${esc(m.name)}" ${v===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`
+const assign=v=>("\x3clabel>Assigned member\x3cselect name=\"owner\">\x3coption value=\"\">Unassigned\x3c/option>"+(s.members.map(m=>("\x3coption value=\""+(esc(m.name))+"\" "+(v===m.name?'selected':'')+">"+(esc(m.name))+"\x3c/option>")).join(''))+"\x3c/select>\x3c/label>")
 function count(k,v,min=0){
- const l=k==='used'?'Consumed':k[0].toUpperCase()+k.slice(1)
- return `<div><label for="q${k}">${l}</label><div class="count">${btn('minus','−','soft',`aria-label="Decrease ${l}"`)}<input id="q${k}" name="${k}" type="number" min="${min}" max="10000" value="${v}" required>${btn('plus','+','soft',`aria-label="Increase ${l}"`)}</div></div>`
+ const l=({planned:'How many do you need?',packed:'How many did you bring?',recovered:'How many did you bring back?',used:'How many did you consume?'})[k]
+ return ("\x3cdiv class=\"qty\">\x3clabel for=\"q"+(k)+"\">"+(l)+"\x3c/label>\x3cdiv class=\"count\">"+(btn('minus','−','soft',("aria-label=\"Decrease "+(l)+"\"")))+"\x3cinput id=\"q"+(k)+"\" name=\""+(k)+"\" type=\"number\" min=\""+(min)+"\" max=\"10000\" value=\""+(v)+"\" required>"+(btn('plus','+','soft',("aria-label=\"Increase "+(l)+"\"")))+"\x3c/div>\x3c/div>")
 }
 modal.oncancel=e=>{if(busy)e.preventDefault()}
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]')
  if(!b||busy)return
- const a=b.dataset.a,j=Number(a.match(/\d+$/)?.[0]),i=s?.items[j],task=s?.tasks[j]
+ const a=b.dataset.a,j=Number(a.match(/\d+$/)?.[0]),i=s?.items?.[j],task=s?.tasks?.[j]
  const form=(title,body,label)=>show(title,body,label,p=>call(a,p))
  switch(a.replace(/\d+$/,'')){
  case 'cancel':return modal.close()
- case 'how':return show('How it works',steps.map(([k,h,p])=>`<div class="step">${icon(k)}<div><b>${h}</b><div>${p}</div></div></div>`).join(''),'Create a Trip',() => {modal.close();document.querySelector('[data-a=create]').click()})
- case 'create':return form('Create a Trip',who()+input('name','Trip name')+input('location','Camping area')+input('date','Camping date','date'),'Create trip')
- case 'join':return form('Join a Trip',who()+input('code','Private invitation code'),'Join trip')
+ case 'how':return show('How it works',steps.map(([k,h,p])=>("\x3cdiv class=\"step\">"+(icon(k))+"\x3cdiv>\x3cb>"+(h)+"\x3c/b>\x3cdiv>"+(p)+"\x3c/div>\x3c/div>\x3c/div>")).join(''),'Create a Trip',() => {modal.close();document.querySelector('[data-a=create]').click()})
+ case 'create':return form('Create a Trip',who()+input('name','Trip name')+"\x3clabel>Where are you camping?\x3cinput name=\"location\" required maxlength=\"150\" placeholder=\"e.g. Liwa Desert, Al Dhafra\">\x3cspan class=\"note\">Enter your camping destination or campsite name.\x3c/span>\x3c/label>"+input('date','Camping date','date'),'Create trip')
+ case 'join':return form('Join a Trip',who()+input('code','Private invitation code')+"\x3cp class=\"note\">The organizer will review your request before you can see the trip.\x3c/p>",'Request to join')
  case 'go':return go(j)
  case 'read':return call(a)
- case 'copy':try{await navigator.clipboard.writeText(s.trip.code);toast('Invitation code copied')}catch{show('Copy private code','<input readonly aria-label="Private code" value="'+esc(s.trip.code)+'">');modal.querySelector('input').select()}return
- case 'leave':return show('Leave session?','Keep the private code to rejoin. Your records will stay in the trip.<code>'+esc(s.trip.code)+'</code>','Leave session',()=>{
- modal.close();token=person='';s=null
- try{localStorage.removeItem('makhyamToken');localStorage.removeItem('makhyamPerson')}catch{}
- landing();window.scrollTo(0,0)})
+ case 'copy':try{await navigator.clipboard.writeText(s.trip.code);toast('Invitation code copied')}catch{show('Copy private code',"\x3cinput readonly aria-label=\"Private code\" value=\""+esc(s.trip.code)+'">');modal.querySelector('input').select()}return
+ case 'access':return accessPanel()
+ case 'refreshAccess':return call(a)
+ case 'resume':return form('Return to a trip',"\x3clabel>Private return key\x3cinput type=\"password\" autocomplete=\"off\" required name=\"token\" maxlength=\"100\">\x3c/label>\x3cp class=\"note\">Use your personal key, separate from the shared invitation code.\x3c/p>",'Return to trip')
+ case 'approve':return call('approve',{id:s.requests[j].id})
+ case 'decline':return show('Decline request?',esc(s.requests[j].name)+' will not have access.','Decline',()=>call('decline',{id:s.requests[j].id}))
+ case 'kick':return show('Remove member?',esc(s.members[j].name)+' will lose access. Their assignments will be unassigned.','Remove member',()=>call('removeMember',{id:s.members[j].id}))
+ case 'rotate':return show('Change invitation code?','The old code will stop working. Current members and pending requests will stay.','Change code',()=>call('rotate'))
+ case 'key':case 'leave':return returnKey()
+ case 'copyKey':try{await navigator.clipboard.writeText(token);b.textContent='Key copied'}catch{modal.querySelector('input').select();b.textContent='Copy the selected key manually'}return
+ case 'logout':return show('Leave this device?',s.trip||s.access==='pending'?'Save your private return key first. You need it to resume this session.':'This clears your local session.','Leave session',resetSession)
  case 'review':filter=false;
  case 'ring':if(tab!==2)return go(2)
  filter=!filter;render();document.querySelector('[aria-pressed]').focus({preventScroll:true});document.querySelector('[aria-pressed]').scrollIntoView({block:'center'});return
  case 'template':return call(a)
- case 'item':return form('Add item',input('name','Item name')+'<label>Category<select name="type"><option value="equipment">Equipment or packaging</option><option value="consumable">Consumable contents</option></select></label>'+assign('')+count('planned',1,1),'Add item')
- case 'edit':return show(i.name,assign(i.owner)+'<div class="grid half">'+['planned','packed','recovered',...(i.type==='consumable'?['used']:[])].map(k=>count(k,i[k])).join('')+'</div>'+btn('remove'+j,'Remove item','clear'),'Save changes',p=>{
+ case 'item':return form('Add item',input('name','Item name')+"\x3clabel>Category\x3cselect name=\"type\">\x3coption value=\"equipment\">Equipment or packaging\x3c/option>\x3coption value=\"consumable\">Consumable contents\x3c/option>\x3c/select>\x3c/label>"+assign('')+count('planned',1,1),'Add item')
+ case 'edit':return show(i.name,assign(i.owner)+"\x3cp class=\"note\">Count individual items. Enter 0 if none. "+(i.type==='consumable'?'Count used contents separately. Track packaging as equipment.':'If you brought 10 pegs and found 8, enter 10 brought and 8 back.')+"\x3c/p>\x3cdiv class=\"grid half\">"+['planned','packed','recovered',...(i.type==='consumable'?['used']:[])].map(k=>count(k,i[k])).join('')+"\x3c/div>"+btn('remove'+j,'Remove item','clear'),'Save changes',p=>{
  if(+p.recovered+Number(p.used||0)>+p.packed){$('error').textContent='Recovered and consumed units cannot exceed packed units.';return}
  call('counts',{...p,id:i.id})
  })
@@ -368,10 +384,10 @@ document.addEventListener('click',async e=>{
  case 'task':return form('Add cleanup task',input('task','Task')+assign(''),'Add task')
  case 'toggle':return call('taskUpdate',{id:task.id,owner:task.owner,done:!task.done})
  case 'assign':return show(task.task,assign(task.owner),'Save assignment',p=>call('taskUpdate',{...p,id:task.id,done:task.done}))
- case 'report':return form('Private observation',input('location','Approximate area')+'<label>What did you notice?<textarea name="description" rows="5" maxlength="1000" required></textarea></label>Saved in the trip spreadsheet for members. Nothing is sent to authorities.','Save observation')
+ case 'report':return form('Private observation',input('location','Approximate area')+"\x3clabel>What did you notice?\x3ctextarea name=\"description\" rows=\"5\" maxlength=\"1000\" required>\x3c/textarea>\x3c/label>Saved in the trip spreadsheet for members. Nothing is sent to authorities.",'Save observation')
  case 'close':return form('Complete this trip?','This locks editing for everyone until a member reopens the trip. Completion reflects member entries only.','Complete trip')
  case 'reopen':return form('Reopen trip?','All members will be able to edit again.','Reopen trip')
  }
 })
-if(token){root.innerHTML='<div class="wrap loading" role="status" aria-label="Loading trip"></div>';call('read')}else landing()
+if(token){root.innerHTML="\x3cdiv class=\"wrap loading\" role=\"status\" aria-label=\"Loading trip\">\x3c/div>";call('read')}else landing()
 </script></body></html>
