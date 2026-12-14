@@ -205,6 +205,7 @@ main h2[tabindex="-1"]:focus{outline:none}
 .count input{background:white}
 @media(max-width:420px){.qty{padding:5px}.qty label{font-size:13px}.qty .count{grid-template-columns:32px 1fr 32px}.qty input{font-size:14px}}
 @media(max-width:680px){.pitch{padding-top:24px}.return{background:#10251fbd;padding:6px 14px;margin-top:6px}}
+code{font-size:clamp(17px,2vw,26px);letter-spacing:.12em}input[name=code]{text-transform:uppercase;letter-spacing:.09em} @media(max-width:365px){header .row .soft{padding:8px}}
 </style></head>
 <body><div id="root"></div><dialog id="modal" aria-labelledby="title"></dialog><div role="status" id="toast"></div>
 <script>
@@ -227,26 +228,37 @@ const btn=(a,l,c='',attr='')=>("\x3cbutton type=\"button\" data-a=\""+(a)+"\" cl
 const tool=(a,k,label)=>btn(a,icon(k),'clear',("title=\""+(label)+"\" aria-label=\""+(label)+"\""))
 const tabs=['Overview','Packing','Exit check','Cleanup','Reports','Summary']
 const steps=[['members','Plan together','Invite friends with a private code.'],['bag','Pack smart','Assign gear and track quantities.'],['exit','Desert Exit Check','Recover gear and clear the site.']]
-function resetSession(){
+let saved=[]
+try{saved=JSON.parse(localStorage.getItem('makhyamTrips')||'[]').filter(t=>t&&typeof t.key==='string')}catch{}
+let persistent=true
+function remember(){
+ try{localStorage.setItem('makhyamTrips',JSON.stringify(saved));persistent=true}catch{persistent=false}
+}
+function home(){
  modal.close();token=person='';s=null
  try{localStorage.removeItem('makhyamToken');localStorage.removeItem('makhyamPerson')}catch{}
  landing();window.scrollTo(0,0)
 }
-function returnKey(){
- show('Your private return key',"\x3cp>Save this somewhere private before leaving. Anyone with this key can return as you. Never use it to invite others.\x3c/p>\x3cinput aria-label=\"Private return key\" readonly value=\""+esc(token)+'">'+btn('copyKey','Copy my key','soft')+btn('logout','Leave this device','clear'))
+function trips(){
+ show('My Trips',("\x3cp class=\"note\">"+(persistent?'Saved in this browser. Anyone using this profile can open these trips.':'Storage is unavailable. Save your recovery key in Settings before closing this tab.')+"\x3c/p>\n "+(saved.map((t,j)=>("\x3cdiv class=\"line stack\">\x3cdiv>\x3ch3>"+(esc(t.name))+"\x3c/h3>\x3cp class=\"note\">"+(esc(t.location))+" · "+(date(t.date))+"\x3c/p>\x3cp>"+(esc(t.person))+" · "+(t.role==='organizer'?'Organizer':'Member')+"\x3c/p>\x3c/div>\x3cdiv class=\"row\">"+(btn('open'+j,'Open trip'))+""+(btn('forget'+j,'Forget','clear'))+"\x3c/div>\x3c/div>")).join('')||empty('No trips saved here yet. Create a trip or join with a code.'))+"\n "+(btn('home','Home','soft'))+""+(btn('settings','Settings','clear'))+""))
 }
 function accessPanel(){
  const host=s.access==='organizer',editable=host&&!s.trip.closed
  const list=s.members.map((m,j)=>("\x3cdiv class=\"line between\">\x3cdiv>\x3cb>"+(esc(m.name))+"\x3c/b>\x3cdiv class=\"note\">"+(m.role==='organizer'?'Organizer':'Member')+"\x3c/div>\x3c/div>"+(editable&&m.role==='member'?btn('kick'+j,'Remove','soft'):'')+"\x3c/div>")).join('')
- show('Members',("\x3cp class=\"note\">Only the organizer can approve new members, change the invitation code, remove members or complete and reopen the trip.\x3c/p>\n "+(host?("\x3ch3>Join requests · "+(s.requests.length)+"\x3c/h3>"+(s.requests.map((m,j)=>("\x3cdiv class=\"line stack\">\x3cb>"+(esc(m.name))+"\x3c/b>"+(editable?("\x3cdiv class=\"row\">"+(btn('approve'+j,'Approve'))+""+(btn('decline'+j,'Decline','soft'))+"\x3c/div>"):'Reopen to review this request.')+"\x3c/div>")).join('')||empty('No requests waiting. Refresh to check again.'))+""+(btn('refreshAccess','Refresh requests','soft'))+""):'')+"\n "+(list)+""+(btn('key','My private return key','soft'))+""))
+ show('Members',list+btn('settings','Settings','soft'))
+}
+function settings(){
+ show('Settings',("\x3cp>Trips are saved on this browser. To open a trip on a different device, use your personal recovery key.\x3c/p>"+(s?.trip?btn('key','Show my recovery key'):'')+""+(btn('resume','Recover a trip','soft'))+""+(btn('trips','My Trips','clear'))+""))
+}
+function returnKey(){
+ show('Personal recovery key',"\x3cp>Keep this private. Anyone with this key can access the trip as you. Invite friends with the trip code instead.\x3c/p>\x3cinput aria-label=\"Personal recovery key\" readonly value=\""+esc(token)+'">'+btn('copyKey','Copy recovery key','soft'))
 }
 function waiting(){
- const pending=s.access==='pending'
- root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3c/header>\x3carticle class=\"stack\" style=\"max-width:560px;margin:8vh auto\">\x3ch2>"+(pending?'Waiting for approval':s.access==='declined'?'Request declined':'Access removed')+"\x3c/h2>\n \x3cp>"+(pending?'The organizer needs to approve your request. Check again after they accept.':'Contact the organizer if you need access.')+"\x3c/p>\n "+(pending?btn('read','Check approval')+btn('key','My private return key','soft'):'')+""+(btn('logout','Back to home','clear'))+"\x3c/article>\x3c/div>")
+ const old=s.access==='pending'
+ root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3c/header>\x3carticle class=\"stack\">\x3ch2>"+(old?'Join with your trip code':'Access ended')+"\x3c/h2>\x3cp>"+(old?'Enter the current code to join instantly.':'Contact the organizer if you need access.')+"\x3c/p>"+(old?btn('join','Join a Trip'):'')+""+(btn('home','Home','soft'))+"\x3c/article>\x3c/div>")
 }
-
 function landing(){
-root.innerHTML=("\x3cdiv class=\"hero\">\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(btn('how','How it works','clear'))+""+(btn('join','Join a Trip '+icon('arrow'),'light desktop'))+"\x3c/div>\x3c/header>\n\x3cdiv class=\"pitch\">\x3cdiv class=\"eyebrow accent\">"+(icon('pin'))+" Al Dhafra · Abu Dhabi · UAE\x3c/div>\n\x3ch1>Camp together.\x3cbr>\x3cspan class=\"accent\">Leave no trace.\x3c/span>\x3c/h1>\n\x3cp>Share the packing list, split the cleanup and check your gear before leaving the dunes.\x3c/p>\n\x3cdiv class=\"row actions\">"+(btn('create',icon('plus')+' Create a Trip','lime'))+""+(btn('join',icon('members')+' Join a Trip','light'))+"\x3c/div>\n"+(btn('resume','Return with my private key','clear return'))+"\x3c/div>\n\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6GFv3q2VuaU\">Liwa · Photo by Sajimon Sahadevan on Unsplash ↗\x3c/a>\x3c/div>\x3csvg class=\"dunes\" viewBox=\"0 0 1440 80\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\x3cpath fill=\"#d2fb65\" d=\"M0 50 Q210 5 510 47 T1030 37 Q1220 0 1440 49V80H0Z\"/>\x3cpath fill=\"#faf6ea\" d=\"M0 52 Q235 10 510 50 T1030 42 Q1220 12 1440 50V80H0Z\"/>\x3c/svg>\x3c/div>\x3cdiv class=\"wrap\">\x3cdiv class=\"route\">"+(steps.map(([k,h,p])=>("\x3cdiv class=\"step\">"+(icon(k))+"\x3cdiv>\x3cb>"+(h)+"\x3c/b>\x3cp>"+(p)+"\x3c/p>\x3c/div>\x3c/div>")).join(''))+"\x3c/div>\x3c/div>")
+root.innerHTML=("\x3cdiv class=\"hero\">\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(btn('trips',icon('bag')+' My Trips','light'))+"\x3c/div>\x3c/header>\n\x3cdiv class=\"pitch\">\x3cdiv class=\"eyebrow accent\">"+(icon('pin'))+" Al Dhafra · Abu Dhabi · UAE\x3c/div>\n\x3ch1>Camp together.\x3cbr>\x3cspan class=\"accent\">Leave no trace.\x3c/span>\x3c/h1>\n\x3cp>Share the packing list, split the cleanup and check your gear before leaving the dunes.\x3c/p>\n\x3cdiv class=\"row actions\">"+(btn('create',icon('plus')+' Create a Trip','lime'))+""+(btn('join',icon('members')+' Join a Trip','light'))+"\x3c/div>\n\x3c/div>\n\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6GFv3q2VuaU\">Liwa · Photo by Sajimon Sahadevan on Unsplash ↗\x3c/a>\x3c/div>\x3csvg class=\"dunes\" viewBox=\"0 0 1440 80\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\x3cpath fill=\"#d2fb65\" d=\"M0 50 Q210 5 510 47 T1030 37 Q1220 0 1440 49V80H0Z\"/>\x3cpath fill=\"#faf6ea\" d=\"M0 52 Q235 10 510 50 T1030 42 Q1220 12 1440 50V80H0Z\"/>\x3c/svg>\x3c/div>\x3cdiv class=\"wrap\">\x3cdiv class=\"route\">"+(steps.map(([k,h,p])=>("\x3cdiv class=\"step\">"+(icon(k))+"\x3cdiv>\x3cb>"+(h)+"\x3c/b>\x3cp>"+(p)+"\x3c/p>\x3c/div>\x3c/div>")).join(''))+"\x3c/div>\x3c/div>")
 }
 let token='',person='',s,tab=0,busy=false,filter=false,timer
 try{token=localStorage.makhyamToken||'';person=localStorage.makhyamPerson||''}catch{}
@@ -273,13 +285,17 @@ function call(a,p={}){
  token=r.token||p.token;person=(r.state||r).person||''
  try{localStorage.makhyamToken=token;localStorage.makhyamPerson=person}catch{}
  }
- const initial=!s||!s.trip; s=r.state||r; person=s.person||person
- if(!s.trip){waiting();return}
+ const initial=!s||!s.trip||a==='resume'; s=r.state||r; person=s.person||person
+ saved=saved.filter(t=>t.key!==token)
+ if(!s.trip){remember();waiting();return}
+ saved.unshift({key:token,name:s.trip.name,location:s.trip.location,date:s.trip.date,role:s.access,person})
+ remember()
  if(initial||r.token||a==='close'||a==='reopen')go(s.trip.closed?5:0)
  else render()
- if(['refreshAccess','approve','decline','removeMember'].includes(a)){accessPanel();return}
+ if(a==='removeMember'){toast('Member removed. Your trip code has changed.');return}
+ if(!persistent){toast('Storage unavailable. Save your recovery key in Settings.');return}
  toast(({close:'Trip completed together',reopen:'Trip reopened',read:'Trip refreshed',join:'Welcome to camp',resume:'Welcome back',rotate:'New invitation code created',create:'Trip created',report:'Saved to the private trip log'})[a]||'Changes saved')
- }).action(['resume','refreshAccess'].includes(a)?'read':a,{...p,token:a==='resume'?p.token:token})
+ }).action(a==='resume'?'read':a,{...p,token:a==='resume'?p.token:token})
  }catch(e){fail(e)}
 }
 function go(n){tab=n;filter=false;render();window.scrollTo(0,0);const heading=document.querySelector('main h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
@@ -302,8 +318,8 @@ function render(){
  const cleanup=("\x3cdiv class=\"between\">\x3ch3>Cleanup\x3c/h3>\x3cb>"+(done)+" of "+(tasks.length)+" tasks done\x3c/b>\x3c/div>"+(bar(done,tasks.length))+"")
  const pack=("\x3cdiv class=\"between\">\x3ch3>Packing\x3c/h3>"+(icon('bag'))+"\x3c/div>\x3cstrong>"+(planned?pct(packed,planned)+'%':'—')+"\x3c/strong>"+(bar(packed,planned))+"\x3cp>"+(packed)+" of "+(planned)+" needed items packed"+(total>packed?' · '+(total-packed)+' extra':'')+"\x3c/p>")
  const outstanding=pending.map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(esc(i.task))+"\x3c/b>\x3cspan class=\"muted\">"+(owner(i))+"\x3c/span>\x3c/div>")).join('')
- const invite=host&&!closed?("\x3carticle class=\"sand stack\">\x3ch3>Invite campers\x3c/h3>\x3ccode>"+(esc(t.code))+"\x3c/code>\x3cp>Share this code privately. Refresh requests in Members & access to approve each camper.\x3c/p>\x3cdiv class=\"row\">"+(btn('copy',icon('copy')+' Copy code'))+""+(btn('rotate','Change code','clear'))+"\x3c/div>\x3c/article>"):("\x3carticle class=\"sand stack\">\x3ch3>"+(closed?'Trip completed':'Your access')+"\x3c/h3>\x3cp>"+(closed?'Only the organizer can reopen the trip.':'You can edit packing, cleanup and observations. The organizer manages invitations and trip completion.')+"\x3c/p>"+(btn('key','My private return key'))+"\x3c/article>")
- const overview=("\x3cdiv class=\"between\">\x3ch2>"+(person?'Welcome, '+esc(person):'Trip overview')+"\x3c/h2>"+(btn('access',icon('members')+(host&&s.requests.length?' Review requests ('+s.requests.length+')':' Members & access')))+"\x3c/div>\x3cdiv class=\"grid overview\">\n \x3carticle class=\"dark stack\">"+(pack)+""+(link(1,'Packing list','lime'))+"\x3c/article>\n \x3carticle class=\"stack wide\">\x3ch3>Members · "+(members.length)+"\x3c/h3>"+(people)+"\x3cp>"+(closed?'Packing record':'Next up')+"\x3c/p>"+(items.filter(i=>i.packed<i.planned).sort((a,b)=>Number(b.owner===person)-Number(a.owner===person)).slice(0,3).map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(closed?'Unpacked':'Pack')+" "+(i.planned-i.packed)+" × "+(esc(i.name))+"\x3c/b>"+(owner(i))+"\x3c/div>")).join('')||empty(items.length?'All planned quantities packed.':'Add your first item in Packing.'))+"\x3c/article>\n \x3carticle class=\"stack wide\">"+(cleanup)+""+(outstanding||'All cleanup tasks checked.')+""+(link(3,'Manage cleanup'))+"\x3c/article>"+(invite)+"\x3c/div>")
+ const invite=host&&!closed?("\x3carticle class=\"sand stack\">\x3ch3>Invite campers\x3c/h3>\x3ccode>"+(esc(t.code))+"\x3c/code>\x3cp>Anyone with this code can join instantly. Share it privately.\x3c/p>\x3cdiv class=\"row\">"+(btn('copy',icon('copy')+' Copy code'))+""+(btn('rotate','Change code','clear'))+"\x3c/div>\x3c/article>"):("\x3carticle class=\"sand stack\">\x3ch3>"+(closed?'Trip completed':'Your access')+"\x3c/h3>\x3cp>"+(closed?'Only the organizer can reopen the trip.':'You can edit packing, cleanup and observations. The organizer manages invitations and trip completion.')+"\x3c/p>"+(btn('settings','Settings'))+"\x3c/article>")
+ const overview=("\x3cdiv class=\"between\">\x3ch2>"+(person?'Welcome, '+esc(person):'Trip overview')+"\x3c/h2>"+(btn('access',icon('members')+' Members'))+"\x3c/div>\x3cdiv class=\"grid overview\">\n \x3carticle class=\"dark stack\">"+(pack)+""+(link(1,'Packing list','lime'))+"\x3c/article>\n \x3carticle class=\"stack wide\">\x3ch3>Members · "+(members.length)+"\x3c/h3>"+(people)+"\x3cp>"+(closed?'Packing record':'Next up')+"\x3c/p>"+(items.filter(i=>i.packed<i.planned).sort((a,b)=>Number(b.owner===person)-Number(a.owner===person)).slice(0,3).map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(closed?'Unpacked':'Pack')+" "+(i.planned-i.packed)+" × "+(esc(i.name))+"\x3c/b>"+(owner(i))+"\x3c/div>")).join('')||empty(items.length?'All planned quantities packed.':'Add your first item in Packing.'))+"\x3c/article>\n \x3carticle class=\"stack wide\">"+(cleanup)+""+(outstanding||'All cleanup tasks checked.')+""+(link(3,'Manage cleanup'))+"\x3c/article>"+(invite)+"\x3c/div>")
  function inventory(exit){
  if(!items.length)return "\x3carticle class=\"stack\">Your list is empty."+(exit?link(1,'Open packing'):'Add an item or start with camping essentials.')+"\x3c/article>"
  return [gear,food].map((list,n)=>{
@@ -323,7 +339,7 @@ function render(){
  const clean=("\x3cdiv class=\"between\">\x3ch2>Campsite cleanup\x3c/h2>"+(closed?'':btn('task','+ Add task'))+"\x3c/div>\x3carticle class=\"stack\">"+(cleanup)+"\x3c/article>\x3cdiv class=\"grid\">"+(tasks.map((i,j)=>("\x3carticle class=\"stack "+(i.done?'soft':'')+"\">\x3ch3>"+(esc(i.task))+"\x3c/h3>\x3cp>"+(owner(i))+"\x3c/p>"+(closed?(i.done?'Completed':'Pending'):("\x3cdiv class=\"row\">"+(btn('toggle'+j,i.done?icon('check')+' Done · undo':'Mark done'))+""+(btn('assign'+j,'Assign','clear'))+"\x3c/div>"))+"\x3c/article>")).join(''))+"\x3c/div>")
  const log=("\x3ch2>Environmental observations\x3c/h2>\x3carticle class=\"sand stack\">\x3ch3>Private trip log\x3c/h3>\x3cp>These notes are shared with trip members and stored in the trip spreadsheet. Makhyam does not submit reports to authorities. Leave out personal details and exact private locations.\x3c/p>"+(closed?'':"\x3cdiv>"+btn('report','+ Record observation')+"\x3c/div>")+"\x3c/article>"+(reports.slice().reverse().map(r=>("\x3carticle class=\"stack\">\x3cdiv class=\"between\">\x3ch3>"+(esc(r.location))+"\x3c/h3>"+(date(r.date))+"\x3c/div>\x3cp style=\"white-space:pre-wrap\">"+(esc(r.description))+"\x3c/p>\x3c/article>")).join('')||empty('No observations recorded yet.'))+"")
  const summary=("\x3carticle class=\"stack "+(closed?'complete':'sand')+"\">\x3ch2>"+(closed?icon('exit')+' Trip complete':'Trip summary')+"\x3c/h2>"+(people)+"\x3cp>"+(closed?'Your team accounted for every recorded packed unit and checked off all cleanup tasks.':'Record at least one packed unit, account for every packed unit and check off all cleanup tasks.')+"\x3c/p>\x3c/article>"+(stats)+"\n \x3carticle class=\"stack\">\x3ch3>Recovery by item\x3c/h3>"+(items.map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(esc(i.name))+" · "+(owner(i))+"\x3c/b>\x3cspan>"+(i.recovered)+" of "+(i.packed)+" recovered"+(i.used?' · '+i.used+' consumed':'')+"\x3c/span>"+(missing(i)?"\x3cspan class=\"warn\">"+missing(i)+" outstanding\x3c/span>":'')+"\x3c/div>")).join('')||empty('No inventory recorded.'))+"\x3c/article>\n \x3carticle class=\"stack\">"+(cleanup)+""+(outstanding)+""+(tasks.filter(i=>i.done).map(i=>("\x3cdiv class=\"between line\">\x3cb>"+(icon('check'))+" "+(esc(i.task))+"\x3c/b>"+(owner(i))+"\x3c/div>")).join(''))+""+(link(4,reports.length+' private observations'))+"\x3c/article>")
- root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(tool('read','refresh','Refresh trip'))+""+(tool('leave','leave','Leave session'))+"\x3c/div>\x3c/header>\n \x3cdiv class=\"cover\">\x3cdiv class=\"eyebrow accent\">● "+(closed?'Completed':'Active trip')+"\x3c/div>\x3ch2>"+(esc(t.name))+"\x3c/h2>\x3cdiv class=\"meta\">\x3cspan>"+(icon("pin"))+""+(esc(t.location))+"\x3c/span>\x3cspan>"+(icon("date"))+""+(date(t.date))+"\x3c/span>\x3cspan>"+(icon("members"))+""+(members.length)+" "+(members.length===1?'Member':'Members')+"\x3c/span>\x3c/div>\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6xf2arcfmU4\">Photo by sander traa on Unsplash ↗\x3c/a>\x3c/div>\n \x3cnav aria-label=\"Trip\">"+(tabs.map((l,j)=>btn('go'+j,icon(['home','bag','exit','leaf','note','chart'][j])+l,'',tab===j?'aria-current="page"':'')).join(''))+"\x3c/nav>\n \x3cmain class=\"stack\">"+([overview,packing,exit,clean,log,summary][tab])+"\x3c/main>\x3c/div>")
+ root.innerHTML=("\x3cdiv class=\"wrap\">\x3cheader>"+(brand)+"\x3cdiv class=\"row\">"+(tool('read','refresh','Refresh trip'))+""+(btn('trips','My Trips','soft'))+"\x3c/div>\x3c/header>\n \x3cdiv class=\"cover\">\x3cdiv class=\"eyebrow accent\">● "+(closed?'Completed':'Active trip')+"\x3c/div>\x3ch2>"+(esc(t.name))+"\x3c/h2>\x3cdiv class=\"meta\">\x3cspan>"+(icon("pin"))+""+(esc(t.location))+"\x3c/span>\x3cspan>"+(icon("date"))+""+(date(t.date))+"\x3c/span>\x3cspan>"+(icon("members"))+""+(members.length)+" "+(members.length===1?'Member':'Members')+"\x3c/span>\x3c/div>\x3ca class=\"credit\" target=\"_blank\" rel=\"noopener\" href=\"https:\x2f\x2funsplash.com/photos/6xf2arcfmU4\">Photo by sander traa on Unsplash ↗\x3c/a>\x3c/div>\n \x3cnav aria-label=\"Trip\">"+(tabs.map((l,j)=>btn('go'+j,icon(['home','bag','exit','leaf','note','chart'][j])+l,'',tab===j?'aria-current="page"':'')).join(''))+"\x3c/nav>\n \x3cmain class=\"stack\">"+([overview,packing,exit,clean,log,summary][tab])+"\x3c/main>\x3c/div>")
 }
 function show(title,body,label,submit){
  modal.innerHTML=("\x3cform>\x3cdiv class=\"between\">\x3ch3 id=\"title\">"+(esc(title))+"\x3c/h3>"+(tool('cancel','close','Cancel'))+"\x3c/div>"+(body)+"\x3cp role=\"alert\" id=\"error\" class=\"warn\">\x3c/p>"+(label?"\x3cbutton>"+label+"\x3c/button>":'')+"\x3c/form>")
@@ -356,20 +372,26 @@ document.addEventListener('click',async e=>{
  case 'cancel':return modal.close()
  case 'how':return show('How it works',steps.map(([k,h,p])=>("\x3cdiv class=\"step\">"+(icon(k))+"\x3cdiv>\x3cb>"+(h)+"\x3c/b>\x3cdiv>"+(p)+"\x3c/div>\x3c/div>\x3c/div>")).join(''),'Create a Trip',() => {modal.close();document.querySelector('[data-a=create]').click()})
  case 'create':return form('Create a Trip',who()+input('name','Trip name')+"\x3clabel>Where are you camping?\x3cinput name=\"location\" required maxlength=\"150\" placeholder=\"e.g. Liwa Desert, Al Dhafra\">\x3cspan class=\"note\">Enter your camping destination or campsite name.\x3c/span>\x3c/label>"+input('date','Camping date','date'),'Create trip')
- case 'join':return form('Join a Trip',who()+input('code','Private invitation code')+"\x3cp class=\"note\">The organizer will review your request before you can see the trip.\x3c/p>",'Request to join')
+ case 'join':return show('Join a Trip',who()+"\x3clabel>Trip code\x3cinput name=\"code\" placeholder=\"e.g. CAMP42\" autocomplete=\"off\" required maxlength=\"60\">\x3c/label>\x3cp class=\"note\">Enter the code from your organizer. Older long codes work too.\x3c/p>",'Join trip',p=>{
+ if(p.code.includes('-')){$('error').textContent='This looks like a personal recovery key. Choose My Trips → Settings → Recover a trip.';return}
+ call('join',p)
+ })
+ case 'access':return accessPanel()
+ case 'trips':return trips()
+ case 'settings':return settings()
+ case 'home':return home()
+ case 'open':return call('resume',{token:saved[j].key})
+ case 'forget':return show('Forget this trip?', 'This removes it from this browser only. Save your recovery key in Settings first if you need to come back.','Forget trip',()=>{
+ const forgotten=saved.splice(j,1)[0];remember();if(forgotten.key===token)home();trips()
+ })
+ case 'resume':return form('Recover a trip',"\x3clabel>Personal recovery key\x3cinput type=\"password\" autocomplete=\"off\" required name=\"token\" maxlength=\"100\">\x3c/label>",'Recover trip')
  case 'go':return go(j)
  case 'read':return call(a)
  case 'copy':try{await navigator.clipboard.writeText(s.trip.code);toast('Invitation code copied')}catch{show('Copy private code',"\x3cinput readonly aria-label=\"Private code\" value=\""+esc(s.trip.code)+'">');modal.querySelector('input').select()}return
- case 'access':return accessPanel()
- case 'refreshAccess':return call(a)
- case 'resume':return form('Return to a trip',"\x3clabel>Private return key\x3cinput type=\"password\" autocomplete=\"off\" required name=\"token\" maxlength=\"100\">\x3c/label>\x3cp class=\"note\">Use your personal key, separate from the shared invitation code.\x3c/p>",'Return to trip')
- case 'approve':return call('approve',{id:s.requests[j].id})
- case 'decline':return show('Decline request?',esc(s.requests[j].name)+' will not have access.','Decline',()=>call('decline',{id:s.requests[j].id}))
- case 'kick':return show('Remove member?',esc(s.members[j].name)+' will lose access. Their assignments will be unassigned.','Remove member',()=>call('removeMember',{id:s.members[j].id}))
- case 'rotate':return show('Change invitation code?','The old code will stop working. Current members and pending requests will stay.','Change code',()=>call('rotate'))
- case 'key':case 'leave':return returnKey()
+ case 'kick':return show('Remove member?',esc(s.members[j].name)+' will lose access. Their assignments will be cleared and the trip code will change.','Remove member',()=>call('removeMember',{id:s.members[j].id}))
+ case 'rotate':return show('Change invitation code?','The old code will stop working. Current members keep access.','Change code',()=>call('rotate'))
+ case 'key':return returnKey()
  case 'copyKey':try{await navigator.clipboard.writeText(token);b.textContent='Key copied'}catch{modal.querySelector('input').select();b.textContent='Copy the selected key manually'}return
- case 'logout':return show('Leave this device?',s.trip||s.access==='pending'?'Save your private return key first. You need it to resume this session.':'This clears your local session.','Leave session',resetSession)
  case 'review':filter=false;
  case 'ring':if(tab!==2)return go(2)
  filter=!filter;render();document.querySelector('[aria-pressed]').focus({preventScroll:true});document.querySelector('[aria-pressed]').scrollIntoView({block:'center'});return

@@ -37,9 +37,24 @@ function state_(trip,me,people){
     access:me.access,person:String(me.name),
     trip:{id:trip.id,name:trip.name,location:trip.location,date:trip.date,closed:trip.closed,code:host?trip.code:''},
     members:people.filter(active_).map(publicPerson),
-    requests:host?people.filter(m=>m.access==='pending').map(publicPerson):[],
+
     items:clean('Inventory'),tasks:clean('Cleanup'),reports:clean('Reports')
   };
+}
+function tripCode_(){
+  const taken=new Set(rows_('Trips').map(t=>String(t.code).toUpperCase()));
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(let n=0;n<25;n++){
+    const hex=id_().replace(/-/g,'');
+    let code='';
+    for(let i=0;i<12;i+=2)code+=alphabet[parseInt(hex.slice(i,i+2),16)%32];
+    if(/^[A-Z]/.test(code)&&!taken.has(code))return code;
+  }
+  throw Error('Please try again to generate a code.');
+}
+function rotate_(trip){
+  trip.code=tripCode_();
+  sheet_('Trips').getRange(trip._row,2,1,1).setValues([[trip.code]]);
 }
 function action(a,p){
   p=p||{};
@@ -50,24 +65,27 @@ function action(a,p){
     if(a==='create'||a==='join'){
       const name=str_(p.person,60);
       if(a==='create'){
-        trip={id:id_(),code:id_().replace(/-/g,'').slice(0,20),name:str_(p.name),location:str_(p.location),date:str_(p.date,30),closed:false};
+        trip={id:id_(),code:tripCode_(),name:str_(p.name),location:str_(p.location),date:str_(p.date,30),closed:false};
         roster_(trip.id);
         add_('Trips',trip);
         ['Collect visible litter','Pack waste for proper disposal','Check fire is fully extinguished if used','Inspect campsite for forgotten equipment'].forEach(task=>add_('Cleanup',{trip:trip.id,id:id_(),task,owner:'',done:false}));
       }else{
-        trip=rows_('Trips').find(r=>r.code===str_(p.code,60).toLowerCase());
-        if(!trip||trip.closed)throw Error('Check the invitation code. Completed trips are closed to new requests.');
+        const code=str_(p.code,60).replace(/\s/g,'').toUpperCase();
+        if(code.includes('-'))throw Error('That looks like a recovery key. Open My Trips and choose Settings to recover a trip.');
+        trip=rows_('Trips').find(r=>String(r.code).toUpperCase()===code);
+        if(!trip)throw Error('Check the invitation code with your organizer.');
+        if(trip.closed)throw Error('This trip is complete. Ask the organizer to reopen it.');
       }
       people=roster_(trip.id);
       if(a==='join'&&!people.some(m=>m.access==='organizer'))throw Error('Ask the trip organizer for help.');
-      if(people.some(m=>(active_(m)||m.access==='pending')&&String(m.name).trim().toLowerCase()===name.toLowerCase()))throw Error('That name is in use. Add an initial or use your private return key.');
-      me={trip:trip.id,token:id_(),memberId:id_(),name,access:a==='create'?'organizer':'pending'};
+      if(people.some(m=>active_(m)&&String(m.name).trim().toLowerCase()===name.toLowerCase()))throw Error('That name is in use. Open My Trips if you already joined, or add an initial.');
+      me={trip:trip.id,token:id_(),memberId:id_(),name,access:a==='create'?'organizer':'member'};
       add_('Members',me);people.push(me);
       return {token:me.token,state:state_(trip,me,people)};
     }
     const token=str_(p.token,100);
     const record=rows_('Members').find(m=>m.token===token);
-    if(!record)throw Error('Invalid return key. Check the key and try again.');
+    if(!record)throw Error('Invalid recovery key. Check the key and try again.');
     trip=rows_('Trips').find(r=>r.id===record.trip);
     if(!trip)throw Error('Trip not found');
     people=roster_(trip.id);
@@ -75,20 +93,17 @@ function action(a,p){
     const state=()=>state_(trip,me,people);
     if(a==='read')return state();
     if(!active_(me))return waiting_(me);
-    if(['close','reopen','rotate','approve','decline','removeMember'].includes(a)&&me.access!=='organizer')throw Error('Only the organizer can do that.');
+    if(['close','reopen','rotate','removeMember'].includes(a)&&me.access!=='organizer')throw Error('Only the organizer can do that.');
     if(trip.closed&&a!=='reopen')throw Error('Trip is closed');
-    if(a==='rotate'){
-      trip.code=id_().replace(/-/g,'').slice(0,20);
-      sheet_('Trips').getRange(trip._row,2,1,1).setValues([[trip.code]]);
-      return state();
-    }
-    if(['approve','decline','removeMember'].includes(a)){
+    if(a==='rotate'){rotate_(trip);return state();}
+    if(a==='removeMember'){
       const target=people.find(m=>m.memberId===p.id);
-      if(!target||target.access!==(a==='removeMember'?'member':'pending'))throw Error('Membership changed. Refresh the trip.');
+      if(!target||target.access!=='member')throw Error('Membership changed. Refresh the trip.');
       if(a==='removeMember'&&!people.some(m=>m!==target&&active_(m)&&m.name===target.name)){
         ['Cleanup','Inventory'].forEach(n=>rows_(n).filter(r=>r.trip===trip.id&&r.owner===target.name).forEach(r=>update_(n,r,{owner:''})));
       }
-      target.access={approve:'member',decline:'declined',removeMember:'removed'}[a];
+      rotate_(trip);
+      target.access='removed';
       sheet_('Members').getRange(target._row,4,1,1).setValues([[target.access]]);
       return state();
     }
