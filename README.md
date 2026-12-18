@@ -1,5 +1,15 @@
 # Makhyam
 
+## Try Makhyam
+
+[Open the live demo](https://script.google.com/macros/s/AKfycbwlTzm5g08L89TPJfIdycWRiOj0f82BeEf8B_5TIMCZb5gejoi3B3avy3UnknHX5IAovQ/exec) and try the Desert Exit Check with a sample trip.
+
+1. Select **Create a Trip** and enter a nickname, trip name, destination and date.
+2. In **Packing**, add **Tent pegs** as equipment. Enter **10** needed, then use **Edit packing** to record **10** brought.
+3. Open **Exit check** and choose **Update quantities**. Enter **8** brought back and save. Look for **80% recovery** and **2 still missing**.
+4. In **Cleanup**, mark all four sample tasks done. Return to **Exit check** and see how the two missing pegs still prevent completion.
+5. Update the number brought back to **10**, select **Complete trip** and review the **Summary**.
+
 ## Camp together
 Create a Trip, then share the invitation code privately. Friends choose Join a Trip and enter their name and the code for immediate access. Each new or regenerated code has six characters. Existing long codes remain valid. Organizers can change a code to invalidate previously shared invitations. Existing pending requests need to rejoin with a valid code.
 
