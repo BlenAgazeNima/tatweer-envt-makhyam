@@ -1,12 +1,12 @@
 # Makhyam
 
-**A shared packing list that checks what comes back.**
+A shared packing list and campsite cleanup tracker for Al Dhafra.
 
 Team MarBle · Tatweer Hackathon · Environment track · Al Dhafra, UAE
 
 ## Try Makhyam
 
-[**Watch the demo video (1:14)**](https://canva.link/lcxh03rj65zx8gj) · Follow a sample trip in a local walkthrough and see how the Desert Exit Check flags two missing tent pegs.
+[**Watch the demo video**](https://canva.link/lcxh03rj65zx8gj) — Local walkthrough of the Desert Exit Check.
 
 [Open the live demo](https://script.google.com/macros/s/AKfycbwlTzm5g08L89TPJfIdycWRiOj0f82BeEf8B_5TIMCZb5gejoi3B3avy3UnknHX5IAovQ/exec) and try the Desert Exit Check with a sample trip.
 
@@ -18,44 +18,40 @@ Team MarBle · Tatweer Hackathon · Environment track · Al Dhafra, UAE
 
 ## The problem
 
-When friends and families camp in Al Dhafra, several people may bring equipment, share supplies and pack different cars for the journey home. A tick beside “tent pegs” tells everyone someone brought them. It cannot tell the last person leaving whether two are still in the sand. Packaging can also be overlooked when nobody knows who is taking it home.
+When families and friends camp in Al Dhafra, they often split gear across several cars. A checkmark beside “tent pegs” tells the group someone packed them. It says nothing about how many came back. And when everyone shares supplies, who takes the empty packaging home?
 
 ## How Makhyam works
 
-Campers join a shared trip without creating accounts. They assign equipment, supplies and cleanup tasks to members. At departure, the **Desert Exit Check** uses the same packing list to show what still needs attention.
+Campers assign gear, supplies and cleanup tasks to members. Before leaving, they open the **Desert Exit Check** to compare what they packed with what they recovered or used.
 
-- **Equipment** must come back. Ten pegs packed and eight returned leaves two to find.
-- **Consumables** can be used or brought back. If four drinks were packed and three consumed, one still needs accounting for. Empty packaging still needs collecting.
-- **Cleanup** is tracked separately. The organizer can finish only after the group has recorded at least one packed item, accounted for everything packed and completed every cleanup task.
+- **Equipment.** If the group brings ten pegs and recovers eight, Makhyam flags two as missing.
+- **Consumables.** If the group packs four drinks and consumes three, it still needs to account for one. Collecting the empty containers remains a separate cleanup task.
+- **Cleanup.** The organizer can close the trip once the group has recorded at least one packed item, accounted for every packed item and completed all cleanup tasks.
 
-The summary shows what members recorded. It cannot independently verify campsite conditions. Environmental observations stay with the trip and are never automatically sent to authorities.
+The summary reflects members’ entries. Makhyam does not independently verify campsite conditions or send environmental observations to authorities.
 
-## What we learned from two potential campers
+## What we learned from user testing
 
-Two people tried different roles on the same trip. These are team notes from a usability test, not a field trial.
+Two potential campers tested the same trip in different roles.
 
-| Role | What happened | Design decision |
+| Role | Feedback | Design decision |
 | --- | --- | --- |
-| Organizer | Found the destination wording and quantity labels confusing and raised concerns about who could access the trip. | We clarified the destination and explained the quantities. We kept shared editing for trusted groups. Organizers can rotate the invitation code and remove members. |
-| Member | Joined the same trip, understood its purpose and managed her assigned responsibilities with minimal guidance. | We kept joining short. Members can participate with a nickname and the current invitation code. |
-
-The member session showed that one person could use the shared plan with little help. We have no follow-up test showing whether the revised labels solved the organizer’s confusion. A useful next test is to ask campers to find the missing pegs without prompting and explain who can edit the trip.
+| Organizer | Found the destination and quantity labels confusing and asked who could access the trip. | We clarified the labels and kept shared editing for trusted groups. Organizers can change the code and remove members. |
+| Member | Joined the trip and managed her assignments with minimal guidance. | We kept joining simple. Members enter a nickname and the invitation code. |
 
 ## Changes since Milestone 3
 
-- **18 December** — Added the live demo and five-step walkthrough above, documented both testing sessions and outlined how a pilot could work.
+On 18 December we added the demo video and live app links, wrote the five-step walkthrough and documented both usability sessions and the pilot plan.
 
-Earlier development on 14 December included clearer packing guidance, instant code joining, saved trips, organizer controls and fixes for punctuation and empty progress displays. See the [commit history](https://github.com/BlenAgazeNima/tatweer-envt-makhyam/commits/main/) for the timeline.
+Earlier updates on 14 December clarified packing quantities, simplified joining, added saved trips and organizer controls, and fixed punctuation and empty progress displays.
 
-## Running a pilot in Al Dhafra
+## Pilot plan for Al Dhafra
 
-A family or group organizer could start with one trip and assign a final sweep for packaging and small equipment before vehicles leave. Team MarBle could maintain the deployment and handle support during a pilot. Each organizer manages their own members and closes the trip.
+- **Roles.** The pilot plan assigns app maintenance and organizer support to Team MarBle. Each organizer manages membership, assigns a final campsite sweep and closes the trip.
+- **Costs.** Google Apps Script and a private Google Sheet handle hosting and storage within existing account quotas. The pilot requires staff time and mobile data. Campers need a connection to save shared changes.
+- **Evaluation.** Compare missing items at the first exit check and at departure. Ask campers what they found during the final sweep and track unfinished trips. These counts measure equipment recovery and task completion. They do not measure waste prevented.
 
-The current build uses Google Apps Script and a private Google Sheet. It requires no separate web server, paid map service or new hardware. A small pilot could run without additional hosting fees within the account’s existing quotas. Maintenance time, mobile data and any future capacity upgrades are costs to plan for. Campers need connectivity to save shared changes, so a remote campsite with poor coverage is a limitation.
-
-To evaluate a pilot, compare outstanding item counts at the first exit check with the final count and ask members what they actually found. Record unfinished trips too. These would be measures of follow-through, not estimates of waste prevented.
-
-## Camp together
+## Joining a trip
 Create a Trip, then share the invitation code privately. Friends choose Join a Trip and enter their name and the code for immediate access. Each new or regenerated code has six characters. Existing long codes remain valid. Organizers can change a code to invalidate previously shared invitations. Existing pending requests need to rejoin with a valid code.
 
 ## My Trips
