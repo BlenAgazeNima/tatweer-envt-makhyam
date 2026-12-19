@@ -6,6 +6,8 @@ Team MarBle · Tatweer Hackathon · Environment track · Al Dhafra, UAE
 
 ## Try Makhyam
 
+[**Watch the demo video (1:14)**](https://canva.link/lcxh03rj65zx8gj) · Follow a sample trip in a local walkthrough and see how the Desert Exit Check flags two missing tent pegs.
+
 [Open the live demo](https://script.google.com/macros/s/AKfycbwlTzm5g08L89TPJfIdycWRiOj0f82BeEf8B_5TIMCZb5gejoi3B3avy3UnknHX5IAovQ/exec) and try the Desert Exit Check with a sample trip.
 
 1. Select **Create a Trip** and enter a nickname, trip name, destination and date.
